@@ -1,0 +1,1479 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>ジェムスイーパー</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --bg: #e9dfcd;
+    --panel: #fffaf0;
+    --panel-edge: #cdb894;
+    --text: #33241a;
+    --muted: #7a6248;
+    --accent: #c2410c;
+    --accent-text: #ffffff;
+    --frame: #14171c;
+    --soil-a: #4d545f;
+    --soil-b: #31363f;
+    --soil-edge: #20242b;
+    --soil-dark-a: #272c34;
+    --soil-dark-b: #161a20;
+    --soil-dark-edge: #0d1015;
+    --ground-a: #e8e2d4;
+    --ground-b: #c9bfa6;
+    --ground-edge: #a29372;
+    --banner-bg: rgba(255, 250, 240, 0.97);
+    --shadow: 0 10px 28px rgba(59, 36, 21, 0.3);
+    --danger: #dc2626;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #17100c;
+      --panel: #2a1c12;
+      --panel-edge: #54391f;
+      --text: #f5e9d7;
+      --muted: #c4a582;
+      --accent: #ea580c;
+      --frame: #0a0c10;
+      --banner-bg: rgba(42, 28, 18, 0.97);
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+    }
+  }
+  body {
+    margin: 0;
+    background: radial-gradient(120% 60% at 50% -10%, rgba(234, 88, 12, 0.16), transparent 60%), var(--bg);
+    color: var(--text);
+    font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Hiragino Sans", sans-serif;
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+  }
+  main { max-width: 520px; margin: 0 auto; padding: 14px 14px 28px; }
+  button { font: inherit; cursor: pointer; }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .hidden { display: none !important; }
+
+  .toprow { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+  .records { font-size: 0.85rem; font-weight: 700; color: var(--muted); }
+  .records b { color: var(--text); }
+  .howto-btn {
+    min-height: 40px; padding: 6px 16px; border-radius: 999px;
+    border: 2px solid var(--panel-edge); background: var(--panel); color: var(--text);
+    font-weight: 800; font-size: 0.9rem;
+  }
+  .game-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  .game-title { font-size: 1.3rem; font-weight: 800; }
+  .game-meta { font-size: 0.85rem; font-weight: 700; color: var(--muted); text-align: right; white-space: pre-line; }
+
+  .hud { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 10px; margin-bottom: 12px; }
+  .hud-card {
+    background: var(--panel); border: 2px solid var(--panel-edge); border-radius: 16px;
+    padding: 8px 12px 10px; text-align: center; min-width: 0;
+    display: flex; flex-direction: column; justify-content: center;
+  }
+  .hud-time { grid-column: 1; grid-row: 1; padding-bottom: 6px; }
+  .hud-health { grid-column: 1; grid-row: 2; }
+  .hud-gem-card { grid-column: 2; grid-row: 1 / span 2; }
+  .time-num { font-size: 1.7rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .hud-label { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.08em; color: var(--muted); }
+  .hud-main { display: flex; align-items: center; justify-content: center; gap: 7px; margin-top: 3px; min-height: 40px; }
+  .hud-num { font-size: 1.9rem; font-weight: 800; line-height: 1.05; }
+  .hud-sub { font-size: 0.78rem; font-weight: 700; color: var(--muted); }
+  .hearts { display: flex; justify-content: center; gap: 5px; }
+  .hearts svg { width: 36px; height: 36px; }
+  .hearts .lost { opacity: 0.25; filter: grayscale(1); }
+  @keyframes heart-lost {
+    0% { transform: scale(1.6) rotate(-14deg); }
+    25% { transform: scale(1.35) translateX(-4px) rotate(10deg); }
+    50% { transform: scale(1.2) translateX(4px) rotate(-8deg); }
+    75% { transform: scale(1.05) translateX(-2px) rotate(4deg); }
+    100% { transform: scale(1) translateX(0) rotate(0); }
+  }
+  .hearts .just-lost { animation: heart-lost 0.55s ease both; }
+  @keyframes hearts-shake {
+    0%, 100% { transform: translateX(0); }
+    15% { transform: translateX(-7px) rotate(-2deg); }
+    35% { transform: translateX(7px) rotate(2deg); }
+    55% { transform: translateX(-5px); }
+    75% { transform: translateX(5px); }
+  }
+  .hearts.shake { animation: hearts-shake 0.5s ease; }
+  .hud-gem-card { padding-left: 8px; padding-right: 8px; }
+  .hud-gems { display: flex; justify-content: center; gap: 4px; width: 100%; min-width: 0; }
+  .hud-gems svg { width: 32px; height: auto; aspect-ratio: 1; flex: 0 1 32px; min-width: 0; }
+  .hud-gem-count { margin-top: 2px; }
+  .hud-gems .not-yet { opacity: 0.28; filter: grayscale(1); }
+
+  .difficulty {
+    display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 12px;
+    background: var(--panel); border: 2px solid var(--panel-edge); border-radius: 999px; padding: 5px;
+  }
+  .diff-btn {
+    min-height: 46px; border: none; border-radius: 999px; background: transparent;
+    color: var(--muted); font-weight: 800; font-size: 0.98rem; line-height: 1.15;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+    padding: 4px 2px;
+  }
+  .diff-btn small { font-size: 0.72rem; font-weight: 700; opacity: 0.85; }
+  .diff-btn.active { background: var(--accent); color: var(--accent-text); box-shadow: 0 4px 12px rgba(194, 65, 12, 0.4); }
+
+  .board-wrap { position: relative; }
+  .board {
+    display: grid; gap: 6px;
+    background: var(--frame); padding: 10px; border-radius: 20px; box-shadow: var(--shadow);
+    touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  }
+  .cell {
+    position: relative; aspect-ratio: 1; border-radius: 14%; border: 2px solid var(--soil-edge);
+    padding: 0; display: flex; align-items: center; justify-content: center;
+    background:
+      radial-gradient(circle at 26% 30%, rgba(210, 220, 235, 0.28) 0 2.5px, transparent 3.5px),
+      radial-gradient(circle at 72% 64%, rgba(5, 8, 12, 0.55) 0 3px, transparent 4px),
+      radial-gradient(circle at 58% 18%, rgba(5, 8, 12, 0.35) 0 2px, transparent 3px),
+      linear-gradient(145deg, var(--soil-a), var(--soil-b));
+    box-shadow: inset 0 2px 0 rgba(210, 220, 235, 0.25), inset 0 -4px 6px rgba(0,0,0,0.45);
+    transition: filter 0.12s ease;
+  }
+  .cell:active { filter: brightness(1.15); }
+  /* 数字と隣接していない未開マス：暗くして掘れない（宝石は光って見える） */
+  .cell.dark {
+    background:
+      radial-gradient(circle at 26% 30%, rgba(210, 220, 235, 0.06) 0 2.5px, transparent 3.5px),
+      radial-gradient(circle at 72% 64%, rgba(0, 0, 0, 0.5) 0 3px, transparent 4px),
+      linear-gradient(145deg, var(--soil-dark-a), var(--soil-dark-b));
+    border-color: var(--soil-dark-edge);
+    box-shadow: inset 0 -4px 6px rgba(0,0,0,0.5);
+    cursor: default;
+  }
+  .cell.dark:active { filter: none; }
+  .cell.open {
+    background: linear-gradient(145deg, var(--ground-a), var(--ground-b));
+    border-color: var(--ground-edge);
+    box-shadow: inset 0 2px 5px rgba(90, 80, 60, 0.4);
+    cursor: default;
+  }
+  .cell.magma-cell, .cell.magma-reveal {
+    background:
+      radial-gradient(circle at 30% 34%, rgba(40, 4, 4, 0.9) 0 14%, transparent 22%),
+      radial-gradient(circle at 72% 68%, rgba(40, 4, 4, 0.85) 0 11%, transparent 19%),
+      radial-gradient(circle at 58% 26%, #ff7a5c 0 8%, transparent 19%),
+      radial-gradient(circle at 50% 52%, #ff4a2d 0%, #e81e1e 38%, #b30d12 72%, #5f060a 100%);
+    border-color: #5f060a;
+    box-shadow: inset 0 0 14px rgba(255, 90, 60, 0.8), inset 0 -4px 8px rgba(0,0,0,0.5);
+    cursor: default;
+  }
+  .cell.magma-reveal { filter: saturate(0.85) brightness(0.92); }
+  @keyframes magma-glow {
+    0%, 100% { box-shadow: inset 0 0 10px rgba(255, 90, 60, 0.65), inset 0 -4px 8px rgba(0,0,0,0.5); }
+    50% { box-shadow: inset 0 0 22px rgba(255, 110, 70, 1), inset 0 -4px 8px rgba(0,0,0,0.5); }
+  }
+  .cell.magma-cell { animation: magma-glow 1.8s ease-in-out infinite; }
+  .cell.wrong-flag {
+    background: linear-gradient(145deg, var(--ground-a), var(--ground-b));
+    border-color: var(--ground-edge);
+    cursor: default;
+  }
+  .cell .num { font-size: min(var(--num-size, 1.55rem), 8vw); font-weight: 800; line-height: 1; }
+  .n1 { color: #2563eb; } .n2 { color: #15803d; } .n3 { color: #ea580c; }
+  .n4 { color: #dc2626; } .n5 { color: #9333ea; } .n6 { color: #0891b2; }
+  .n7 { color: #be185d; } .n8 { color: #44403c; }
+  .cell .gem { width: 80%; height: 80%; filter: drop-shadow(0 0 7px rgba(253, 224, 71, 0.85)) drop-shadow(0 3px 4px rgba(0,0,0,0.45)); }
+  @keyframes gem-shine { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+  .cell .gem.shine { animation: gem-shine 1.8s ease-in-out infinite; }
+  .cell .gem-mini {
+    position: absolute; top: 3%; right: 3%; width: 38%; height: 38%;
+    filter: drop-shadow(0 1px 2px rgba(0,0,0,0.4));
+  }
+  .cell .gem-collected { width: 58%; height: 58%; opacity: 0.9; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.35)); }
+  .cell.gem-ready { box-shadow: inset 0 0 0 3px #f5b921, inset 0 -4px 6px rgba(0,0,0,0.3); }
+  .cell .flag { width: 74%; height: 74%; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.35)); }
+  .cell .wrong-x {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    color: var(--danger); font-weight: 800; font-size: 1.5rem; text-shadow: 0 1px 0 rgba(255,255,255,0.7);
+  }
+  .cell.hint-neighbor { box-shadow: inset 0 0 0 3px rgba(8, 145, 178, 0.85), inset 0 -4px 6px rgba(0,0,0,0.25); }
+  /* 周りの旗＋開いたマグマの合計が数字とそろった数字：枠が金色に光る */
+  @keyframes settled-glow {
+    0%, 100% { box-shadow: inset 0 0 0 3px #f5b921, 0 0 4px 1px rgba(245, 185, 33, 0.55), inset 0 2px 5px rgba(90,80,60,0.4); }
+    50% { box-shadow: inset 0 0 0 3px #ffd94d, 0 0 12px 3px rgba(245, 185, 33, 0.95), inset 0 2px 5px rgba(90,80,60,0.4); }
+  }
+  .cell.settled { animation: settled-glow 1.6s ease-in-out infinite; }
+  @keyframes cell-denied {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-3px); } 75% { transform: translateX(3px); }
+  }
+  .cell.denied { animation: cell-denied 0.22s ease 2; }
+  .fly-gem {
+    position: fixed; z-index: 60; pointer-events: none;
+    filter: drop-shadow(0 0 10px rgba(253, 224, 71, 0.9)) drop-shadow(0 4px 6px rgba(0,0,0,0.45));
+    transition: transform 0.65s cubic-bezier(0.3, 0.7, 0.3, 1), opacity 0.65s ease;
+    will-change: transform, opacity;
+  }
+  .fly-gem svg { width: 100%; height: 100%; display: block; }
+  .cell.hint-source { box-shadow: inset 0 0 0 3px rgba(8, 145, 178, 0.9), inset 0 2px 5px rgba(90,80,60,0.4); }
+
+  @keyframes cell-open { from { transform: scale(0.82); filter: brightness(1.5); } to { transform: scale(1); filter: none; } }
+  .cell.just-open { animation: cell-open 0.28s ease both; }
+  .spark {
+    position: absolute; width: 34%; height: 34%; pointer-events: none; opacity: 0;
+    background: #fde68a;
+    clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  }
+  @keyframes spark-fly {
+    0% { opacity: 0; transform: translate(0, 0) scale(0.3) rotate(0deg); }
+    25% { opacity: 1; }
+    100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1.05) rotate(90deg); }
+  }
+  .cell.just .spark { animation: spark-fly 0.65s ease-out both; }
+
+  .banner { display: none; margin-top: 12px; }
+  .banner.show { display: block; }
+  .banner-card {
+    background: var(--banner-bg); border: 3px solid var(--panel-edge); border-radius: 20px;
+    box-shadow: var(--shadow); padding: 18px 20px; text-align: center;
+    animation: banner-pop 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  }
+  @keyframes banner-pop { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .banner-title { font-size: 1.9rem; font-weight: 800; line-height: 1.2; }
+  .banner-gems { display: flex; justify-content: center; gap: 6px; margin: 8px 0 2px; }
+  .banner-gems svg { width: 40px; height: 40px; }
+  .banner-gems .not-yet { opacity: 0.28; filter: grayscale(1); }
+  .banner-hearts { display: flex; justify-content: center; gap: 5px; margin: 6px 0 2px; }
+  .banner-hearts svg { width: 36px; height: 36px; }
+  .banner-hearts .lost { opacity: 0.25; filter: grayscale(1); }
+  .banner-time {
+    font-size: 2.5rem; font-weight: 800; line-height: 1.15; margin-top: 8px;
+    font-variant-numeric: tabular-nums;
+  }
+  .banner-text { font-weight: 700; color: var(--muted); margin: 4px 0 14px; }
+  .banner-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
+  .btn {
+    min-height: 50px; padding: 10px 22px; border-radius: 999px; font-weight: 800; font-size: 1rem;
+    border: 2px solid var(--panel-edge); background: var(--panel); color: var(--text);
+  }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+
+  .mode-toggle {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 14px;
+    background: var(--panel); border: 2px solid var(--panel-edge); border-radius: 999px; padding: 5px;
+  }
+  .mode-btn {
+    min-height: 52px; border: none; border-radius: 999px; background: transparent;
+    color: var(--muted); font-weight: 800; font-size: 1.05rem;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .mode-btn svg { width: 24px; height: 24px; }
+  .mode-btn.active { background: var(--accent); color: var(--accent-text); box-shadow: 0 4px 12px rgba(194, 65, 12, 0.4); }
+
+  .sub-btns { display: flex; gap: 10px; justify-content: center; margin-top: 14px; flex-wrap: wrap; }
+  .sub-btns .btn { min-height: 46px; font-size: 0.92rem; padding: 8px 18px; }
+
+  /* ---------- tutorial ---------- */
+  .tutorial {
+    background: var(--panel); border: 2px solid var(--panel-edge); border-radius: 20px;
+    box-shadow: var(--shadow); padding: 20px 18px 18px; margin-bottom: 14px;
+  }
+  .tut-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .tut-title { font-size: 1.3rem; font-weight: 800; }
+  .tut-close {
+    min-height: 40px; min-width: 40px; border-radius: 999px; border: 2px solid var(--panel-edge);
+    background: transparent; color: var(--muted); font-weight: 800; font-size: 1rem;
+  }
+  .tut-dots { display: flex; gap: 6px; justify-content: center; margin: 12px 0 4px; }
+  .tut-dots span { width: 9px; height: 9px; border-radius: 50%; background: var(--panel-edge); }
+  .tut-dots span.on { background: var(--accent); }
+  .tut-body { text-align: center; font-weight: 700; font-size: 0.98rem; line-height: 1.65; margin: 8px 2px 4px; }
+  .tut-body .small { font-size: 0.88rem; color: var(--muted); }
+  .tut-notice { text-align: center; font-weight: 800; color: var(--accent); margin: 6px 2px 0; }
+  .tut-hud {
+    margin: 10px auto; max-width: 400px;
+    grid-template-columns: 0.85fr 1.25fr 0.85fr; gap: 8px;
+  }
+  .tut-hud .hud-time { grid-column: 1; grid-row: 1; }
+  .tut-hud .hud-health { grid-column: 2; grid-row: 1; }
+  .tut-hud .hud-gem-card { grid-column: 3; grid-row: 1; }
+  .tut-hud .hud-card { padding: 6px 6px 7px; }
+  .tut-hud .hud-main { min-height: 26px; margin-top: 1px; }
+  .tut-hud .hearts svg { width: 24px; height: 24px; }
+  .tut-hud .hud-gems svg { width: 22px; flex-basis: 22px; }
+  .tut-hud .time-num { font-size: 1.2rem; }
+  .tut-hud .hud-num { font-size: 1.05rem; margin-top: 0; }
+  .tut-board {
+    display: grid; gap: 6px;
+    background: var(--frame); padding: 10px; border-radius: 20px; box-shadow: var(--shadow);
+    width: 100%; max-width: 400px; margin: 0 auto;
+    touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  }
+  .tut-board .cell.target { box-shadow: inset 0 0 0 3px #f5b921, inset 0 -4px 6px rgba(0,0,0,0.3); }
+  @keyframes target-pulse { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.3); } }
+  .tut-board .cell.target.pulse { animation: target-pulse 1s ease-in-out infinite; }
+  .tut-mode { max-width: 400px; margin: 10px auto 0; }
+  .tut-mode .mode-btn { min-height: 46px; }
+  .tut-nav { display: flex; gap: 10px; justify-content: center; margin-top: 12px; }
+  .tut-nav .btn { min-height: 46px; }
+  .btn:disabled { opacity: 0.45; cursor: default; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cell.just-open, .cell.just .spark, .banner-card, .cell.denied,
+    .hearts .just-lost, .hearts.shake, .cell.settled, .tut-board .cell.target.pulse,
+    .cell.magma-cell, .cell .gem.shine { animation: none; }
+    .cell.settled { box-shadow: inset 0 0 0 3px #f5b921, inset 0 2px 5px rgba(90,80,60,0.4); }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="toprow">
+    <div class="records" id="records"></div>
+    <button class="howto-btn" id="howtoBtn" type="button">あそびかた</button>
+  </div>
+
+  <section class="tutorial hidden" id="tutorial" aria-label="あそびかた">
+    <div class="tut-head">
+      <div class="tut-title" id="tutTitle"></div>
+      <button class="tut-close" id="tutClose" type="button" aria-label="とじる">✕</button>
+    </div>
+    <div class="tut-dots" id="tutDots"></div>
+    <div id="tutContent"></div>
+    <div class="tut-nav">
+      <button class="btn hidden" id="tutBack" type="button">もどる</button>
+      <button class="btn primary" id="tutNext" type="button">つぎへ</button>
+    </div>
+  </section>
+
+  <section id="game">
+    <div class="game-head">
+      <div class="game-title">ジェムスイーパー</div>
+      <div class="game-meta" id="gameMeta"></div>
+    </div>
+
+    <div class="difficulty" role="group" aria-label="難易度">
+      <button class="diff-btn" type="button" data-difficulty="easy">かんたん<small>7×7</small></button>
+      <button class="diff-btn" type="button" data-difficulty="normal">ふつう<small>8×8</small></button>
+      <button class="diff-btn" type="button" data-difficulty="hard">むずかしい<small>9×9</small></button>
+    </div>
+
+    <div class="hud">
+      <div class="hud-card hud-time">
+        <div class="hud-label">タイム</div>
+        <div class="time-num" id="timeValue">0:00</div>
+      </div>
+      <div class="hud-card hud-health">
+        <div class="hud-label">体力</div>
+        <div class="hud-main"><div class="hearts" id="hearts"></div></div>
+      </div>
+      <div class="hud-card hud-gem-card">
+        <div class="hud-label">宝石</div>
+        <div class="hud-main">
+          <div class="hud-gems" id="hudGems"></div>
+        </div>
+        <div class="hud-num hud-gem-count" id="gemsCount"></div>
+      </div>
+    </div>
+
+    <div class="board-wrap">
+      <div class="board" id="board" role="grid" aria-label="盤面"></div>
+    </div>
+
+    <div class="banner" id="banner">
+      <div class="banner-card">
+        <div class="banner-title" id="bannerTitle"></div>
+        <div class="banner-gems" id="bannerGems"></div>
+        <div class="banner-hearts" id="bannerHearts"></div>
+        <div class="banner-time" id="bannerTime"></div>
+        <div class="banner-text" id="bannerText"></div>
+        <div class="banner-btns">
+          <button class="btn primary" id="bannerRetry" type="button">新しい盤面でもう一度</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="mode-toggle" role="group" aria-label="モード切り替え">
+      <button class="mode-btn active" id="modeDig" type="button"></button>
+      <button class="mode-btn" id="modeFlag" type="button"></button>
+    </div>
+
+    <div class="sub-btns">
+      <button class="btn" id="newBtn" type="button">新しい盤面</button>
+    </div>
+  </section>
+</main>
+
+<script>
+"use strict";
+/* ===== 設定 =====
+   宝石掘り。深層岩のブロックの下にマグマがかくれていて、数字は周り8マスの
+   マグマの数。宝石はマグマのないマスに置かれ、最初から見えている。
+   掘れるのは開いたマスの上下左右にある未開マスだけ（斜めは掘れない）。
+   それ以外は暗くて掘れないが、旗は暗いマスにも立てられる
+   （開いたマス・宝石のマス・開いたマグマには立てられない）。
+   最初はマグマのない場所（数字0の周り）が自動で開いていて、そこから
+   宝石までの道を作っていく。宝石を全部集めたらクリア。
+   マグマを掘ると体力が1減り（ハート3つ）、3回掘るとゲームオーバー。
+   数字の周り8マスの旗と開いたマグマの合計が数字と同じになると、
+   その数字の枠が金色に光る（周りのマグマが全部見つかった合図）。
+   ただし周りが開いたマス・マグマ・旗だけになったら光らない。
+   タイムは最初の操作から計り、0:00形式で表示する。最短記録は
+   難易度ごとに保存する。
+   難易度は3段階：かんたん7×7・マグマ8・宝石3／ふつう8×8・マグマ12・
+   宝石4／むずかしい9×9・マグマ16・宝石5。
+   生成時は次を確認し、満たさない盤面は作り直す：
+   ・宝石が最初に開いている範囲にも、その上下左右（掘れる範囲）にもない
+   ・上下左右の移動だけでマグマを踏まずに全ての宝石まで道が作れる
+   ・宝石同士が離れていて、盤面全体に散らばっている
+   ・最初に掘れる範囲に数字の手がかりになるマグマが少しある */
+var DIFFICULTIES = {
+  easy:   { label: "かんたん",   rows: 7, cols: 7, magma: 8,  gems: 3 },
+  normal: { label: "ふつう",     rows: 8, cols: 8, magma: 12, gems: 4 },
+  hard:   { label: "むずかしい", rows: 9, cols: 9, magma: 16, gems: 5 }
+};
+var difficulty = "easy";
+var ROWS = 7, COLS = 7, MAGMA_COUNT = 8, GEM_COUNT = 3, MAX_HP = 3;
+var STORE_KEY = "gem-magma-records-v1";
+var GEM_COLORS = [
+  { name: "赤い宝石", main: "#e11d48", light: "#fda4af", dark: "#9f1239" },
+  { name: "青い宝石", main: "#2563eb", light: "#93c5fd", dark: "#1e3a8a" },
+  { name: "緑の宝石", main: "#059669", light: "#6ee7b7", dark: "#065f46" },
+  { name: "紫の宝石", main: "#9333ea", light: "#d8b4fe", dark: "#581c87" },
+  { name: "黄色の宝石", main: "#eab308", light: "#fde047", dark: "#a16207" }
+];
+
+/* ===== 小道具 ===== */
+function $(id) { return document.getElementById(id); }
+function neighborsOf(rows, cols) {
+  var nb = [];
+  for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) {
+    var list = [];
+    for (var dr = -1; dr <= 1; dr++) for (var dc = -1; dc <= 1; dc++) {
+      if (!dr && !dc) continue;
+      var rr = r + dr, cc = c + dc;
+      if (rr >= 0 && rr < rows && cc >= 0 && cc < cols) list.push(rr * cols + cc);
+    }
+    nb.push(list);
+  }
+  return nb;
+}
+var NB = neighborsOf(ROWS, COLS);
+function neighbors4Of(rows, cols) {
+  var nb = [];
+  for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) {
+    var list = [];
+    [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(function (d) {
+      var rr = r + d[0], cc = c + d[1];
+      if (rr >= 0 && rr < rows && cc >= 0 && cc < cols) list.push(rr * cols + cc);
+    });
+    nb.push(list);
+  }
+  return nb;
+}
+var NB4 = neighbors4Of(ROWS, COLS);
+function applyDifficulty(key) {
+  if (!DIFFICULTIES[key]) key = "easy";
+  difficulty = key;
+  var cfg = DIFFICULTIES[key];
+  ROWS = cfg.rows; COLS = cfg.cols;
+  MAGMA_COUNT = cfg.magma; GEM_COUNT = cfg.gems;
+  NB = neighborsOf(ROWS, COLS);
+  NB4 = neighbors4Of(ROWS, COLS);
+}
+function gemSVG(colorIdx, cls) {
+  var col = GEM_COLORS[colorIdx % GEM_COLORS.length];
+  return '<svg class="' + (cls || "") + '" viewBox="0 0 48 48" aria-hidden="true">' +
+    '<path d="M14 6 h20 l8 12 L24 44 L6 18 Z" fill="' + col.main + '"/>' +
+    '<path d="M14 6 h20 l8 12 H6 Z" fill="' + col.light + '"/>' +
+    '<path d="M14 6 l6 12 h8 l6-12 Z" fill="#ffffff" opacity="0.55"/>' +
+    '<path d="M6 18 L24 44 L20 18 Z" fill="' + col.dark + '" opacity="0.45"/>' +
+    '<path d="M42 18 L24 44 L28 18 Z" fill="#ffffff" opacity="0.25"/>' +
+    '<path d="M14 6 h20 l8 12 L24 44 L6 18 Z" fill="none" stroke="' + col.dark + '" stroke-width="2.2" stroke-linejoin="round"/>' +
+    '<path d="M6 18 h36 M14 6 l6 12 M34 6 l-6 12 M20 18 L24 44 M28 18 L24 44" fill="none" stroke="' + col.dark + '" stroke-width="1.4" opacity="0.6"/>' +
+    '<ellipse cx="17" cy="12" rx="4" ry="2.4" transform="rotate(-24 17 12)" fill="#ffffff" opacity="0.9"/>' +
+    '</svg>';
+}
+function flagSVG(cls) {
+  return '<svg class="' + (cls || "") + '" viewBox="0 0 48 48" aria-hidden="true">' +
+    '<path d="M15 6 v36" stroke="#78350f" stroke-width="4.5" stroke-linecap="round"/>' +
+    '<path d="M15 7 L38 14.5 L15 23 Z" fill="#dc2626"/>' +
+    '<path d="M15 7 L38 14.5 L15 23 Z" fill="none" stroke="#991b1b" stroke-width="2" stroke-linejoin="round"/>' +
+    '<path d="M7 43 h18" stroke="#78350f" stroke-width="4.5" stroke-linecap="round"/>' +
+    '</svg>';
+}
+function heartSVG(lost, justLost) {
+  return '<svg class="' + (lost ? "lost" : "") + (justLost ? " just-lost" : "") + '" viewBox="0 0 48 48" aria-hidden="true">' +
+    '<path d="M24 42 C10 31 5 23 5 15.5 C5 8.5 10.5 4 16.5 4 C20 4 22.8 5.8 24 8.4 ' +
+    'C25.2 5.8 28 4 31.5 4 C37.5 4 43 8.5 43 15.5 C43 23 38 31 24 42 Z" ' +
+    'fill="#e11d48" stroke="#9f1239" stroke-width="2.4" stroke-linejoin="round"/>' +
+    '<ellipse cx="15" cy="13" rx="4.6" ry="3" transform="rotate(-28 15 13)" fill="#ffffff" opacity="0.8"/>' +
+    '</svg>';
+}
+function heartsHTML(hp, justLostIndex) {
+  var html = "";
+  for (var i = 0; i < MAX_HP; i++) html += heartSVG(i >= hp, i === hp && justLostIndex);
+  return html;
+}
+function pickSVG() {
+  return '<svg viewBox="0 0 48 48" aria-hidden="true">' +
+    '<path d="M7 41 L27 21" stroke="#a06a35" stroke-width="6" stroke-linecap="round"/>' +
+    '<path d="M13 5 Q35 2 45 17 Q33 11 23 15 Q16 18 11 27 Q9 14 13 5 Z" fill="#8d99ae"/>' +
+    '<path d="M13 5 Q35 2 45 17 Q33 11 23 15 Q16 18 11 27 Q9 14 13 5 Z" fill="none" stroke="#5b6675" stroke-width="2" stroke-linejoin="round"/>' +
+    '</svg>';
+}
+
+/* ===== 記録（最短タイム） ===== */
+var records = {
+  tutorialDone: false,
+  bestTimes: { easy: null, normal: null, hard: null },
+  difficulty: "easy"
+};
+try {
+  var saved = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
+  if (saved) {
+    records.tutorialDone = !!saved.tutorialDone;
+    if (saved.bestTimes) {
+      ["easy", "normal", "hard"].forEach(function (k) {
+        var v = saved.bestTimes[k];
+        if (typeof v === "number" && v >= 0) records.bestTimes[k] = Math.floor(v);
+      });
+    }
+    /* 難易度分け前の最短記録は「かんたん」の記録として引き継ぐ */
+    if (records.bestTimes.easy === null &&
+        typeof saved.bestTime === "number" && saved.bestTime >= 0) {
+      records.bestTimes.easy = Math.floor(saved.bestTime);
+    }
+    if (DIFFICULTIES[saved.difficulty]) records.difficulty = saved.difficulty;
+  }
+} catch (e) { /* 保存できなくても遊べる */ }
+function saveRecords() {
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify({
+      tutorialDone: records.tutorialDone,
+      bestTimes: records.bestTimes,
+      difficulty: records.difficulty,
+      bestTime: records.bestTimes.easy
+    }));
+  } catch (e) {}
+}
+function formatTime(sec) {
+  sec = Math.max(0, Math.floor(sec));
+  var m = Math.floor(sec / 60), s = sec % 60;
+  return m + ":" + (s < 10 ? "0" : "") + s;
+}
+function renderRecords() {
+  var best = records.bestTimes[difficulty];
+  $("records").innerHTML = "最短記録（" + DIFFICULTIES[difficulty].label + "） " +
+    (best !== null ? "<b>" + formatTime(best) + "</b>" : "まだなし");
+}
+
+/* ===== タイマー（最初の操作から計測） ===== */
+function elapsedSec() {
+  if (finalTime !== null) return finalTime;
+  if (startAt === null) return 0;
+  return Math.floor((Date.now() - startAt) / 1000);
+}
+function renderTimer() {
+  $("timeValue").textContent = formatTime(elapsedSec());
+}
+function startTimerIfNeeded() {
+  if (startAt !== null || phase !== "playing") return;
+  startAt = Date.now();
+  timerId = setInterval(renderTimer, 250);
+}
+function stopTimer() {
+  if (timerId !== null) { clearInterval(timerId); timerId = null; }
+  if (startAt !== null && finalTime === null) {
+    finalTime = Math.floor((Date.now() - startAt) / 1000);
+  }
+  renderTimer();
+}
+
+/* ===== 盤面生成 ===== */
+function computeNumbers(magma) {
+  var nums = [];
+  for (var i = 0; i < ROWS * COLS; i++) {
+    var n = 0;
+    NB[i].forEach(function (j) { if (magma.has(j)) n++; });
+    nums.push(n);
+  }
+  return nums;
+}
+/* start の集合から、数字0のマスの周りを連鎖的に開く。
+   旗・マグマは開かない。宝石のマスが開いたら集めたことになる。 */
+function floodOpen(start, magma, nums, blocked) {
+  var result = new Set(start);
+  var stack = Array.from(result);
+  while (stack.length) {
+    var i = stack.pop();
+    if (nums[i] !== 0) continue;
+    NB[i].forEach(function (j) {
+      if (!result.has(j) && !magma.has(j) && !(blocked && blocked.has(j))) {
+        result.add(j); stack.push(j);
+      }
+    });
+  }
+  return result;
+}
+/* 開いた範囲から上下左右だけで進んだときの、各マスまでの掘る回数。
+   マグマは通れない。届かないマスは -1。 */
+function orthoDistances(openedSet, magma) {
+  var dist = [];
+  for (var i = 0; i < ROWS * COLS; i++) dist.push(-1);
+  var queue = [];
+  openedSet.forEach(function (i) { dist[i] = 0; queue.push(i); });
+  while (queue.length) {
+    var cur = queue.shift();
+    NB4[cur].forEach(function (j) {
+      if (dist[j] < 0 && !magma.has(j)) { dist[j] = dist[cur] + 1; queue.push(j); }
+    });
+  }
+  return dist;
+}
+/* 開いた数字だけから、確実に安全だと分かる掘れるマスがあるか。
+   基本ルール（残り全部がマグマ／全部安全）と、2つの数字の包含関係だけ見る。 */
+function hasCertainSafe(openedSet, front, numsArr) {
+  var constraints = [];
+  openedSet.forEach(function (i) {
+    if (numsArr[i] > 0) {
+      var u = NB[i].filter(function (j) { return !openedSet.has(j); });
+      if (u.length) constraints.push({ u: u, n: numsArr[i] });
+    }
+  });
+  var knownMagma = new Set(), knownSafe = new Set();
+  for (var iter = 0; iter < 4; iter++) {
+    var changed = false;
+    var eff = constraints.map(function (c) {
+      var unknown = c.u.filter(function (j) { return !knownMagma.has(j) && !knownSafe.has(j); });
+      var remain = c.n - c.u.filter(function (j) { return knownMagma.has(j); }).length;
+      return { u: unknown, set: new Set(unknown), n: remain };
+    });
+    function mark(cell, set) {
+      if (!set.has(cell)) { set.add(cell); changed = true; }
+    }
+    eff.forEach(function (c) {
+      if (c.n === 0) c.u.forEach(function (j) { mark(j, knownSafe); });
+      else if (c.n === c.u.length) c.u.forEach(function (j) { mark(j, knownMagma); });
+    });
+    for (var a = 0; a < eff.length; a++) for (var b = 0; b < eff.length; b++) {
+      if (a === b) continue;
+      var A = eff[a], B = eff[b];
+      if (!A.u.every(function (j) { return B.set.has(j); })) continue;
+      var diff = B.u.filter(function (j) { return !A.set.has(j); });
+      if (!diff.length) continue;
+      var dn = B.n - A.n;
+      if (dn === 0) diff.forEach(function (j) { mark(j, knownSafe); });
+      else if (dn === diff.length) diff.forEach(function (j) { mark(j, knownMagma); });
+    }
+    var found = false;
+    knownSafe.forEach(function (j) { if (front.has(j)) found = true; });
+    if (found) return true;
+    if (!changed) break;
+  }
+  return false;
+}
+function pickRandom(candidates, count) {
+  var pool = candidates.slice();
+  var picked = [];
+  while (picked.length < count && pool.length) {
+    var k = Math.floor(Math.random() * pool.length);
+    picked.push(pool.splice(k, 1)[0]);
+  }
+  return picked;
+}
+function chebyshev(a, b) {
+  return Math.max(
+    Math.abs(Math.floor(a / COLS) - Math.floor(b / COLS)),
+    Math.abs((a % COLS) - (b % COLS))
+  );
+}
+function generateBoard() {
+  var all = [];
+  for (var i = 0; i < ROWS * COLS; i++) all.push(i);
+  var best = null, bestScore = -Infinity;
+  for (var attempt = 0; attempt < 900; attempt++) {
+    var magma = new Set(pickRandom(all, MAGMA_COUNT));
+    var gemCells = pickRandom(all.filter(function (c) { return !magma.has(c); }), GEM_COUNT);
+    /* 宝石同士は離す（宝石が多い難易度では後半の試行で少し緩める） */
+    var minGemDist = attempt < 450 ? 3 : 2;
+    var spread = true;
+    for (var a = 0; a < gemCells.length; a++)
+      for (var b = a + 1; b < gemCells.length; b++)
+        if (chebyshev(gemCells[a], gemCells[b]) < minGemDist) spread = false;
+    if (!spread) continue;
+    /* 盤面全体に散らばるように、縦にも横にも広がりを持たせる */
+    var grows = gemCells.map(function (g) { return Math.floor(g / COLS); });
+    var gcols = gemCells.map(function (g) { return g % COLS; });
+    if (Math.max.apply(null, grows) - Math.min.apply(null, grows) < 3) continue;
+    if (Math.max.apply(null, gcols) - Math.min.apply(null, gcols) < 3) continue;
+    var nums = computeNumbers(magma);
+    /* 宝石の近くにマグマがあると、近づくときに緊張感が出る */
+    var tenseGems = gemCells.filter(function (g) { return nums[g] > 0; }).length;
+    if (tenseGems < Math.ceil(GEM_COUNT * 0.6)) continue;
+    /* 最初に自動で開く場所の候補：数字0のマスから連鎖開きした範囲 */
+    var seenOpened = new Set();
+    for (var s = 0; s < ROWS * COLS; s++) {
+      if (magma.has(s) || gemCells.indexOf(s) >= 0 || nums[s] !== 0) continue;
+      var openedSet = floodOpen(new Set([s]), magma, nums, null);
+      var key = Array.from(openedSet).sort(function (x, y) { return x - y; }).join(",");
+      if (seenOpened.has(key)) continue;
+      seenOpened.add(key);
+      if (openedSet.size < 6 || openedSet.size > Math.round(ROWS * COLS * 0.33)) continue;
+      if (gemCells.some(function (g) { return openedSet.has(g); })) continue;
+      var front = new Set();
+      openedSet.forEach(function (o) {
+        NB4[o].forEach(function (j) { if (!openedSet.has(j)) front.add(j); });
+      });
+      /* 宝石は最初から掘れる範囲に入れない */
+      if (gemCells.some(function (g) { return front.has(g); })) continue;
+      var frontierMagma = 0;
+      front.forEach(function (c) { if (magma.has(c)) frontierMagma++; });
+      if (frontierMagma < 1 || frontierMagma > 4 + (ROWS - 7)) continue;
+      var clues = 0;
+      openedSet.forEach(function (o) { if (nums[o] > 0) clues++; });
+      if (clues < ROWS - 3) continue;
+      /* 上下左右だけでマグマを踏まずに全ての宝石へ届くか（各宝石まで3手以上） */
+      var dist = orthoDistances(openedSet, magma);
+      var gemDists = gemCells.map(function (g) { return dist[g]; });
+      if (gemDists.some(function (d) { return d < 3; })) continue;
+      var cr = 0, cc = 0;
+      openedSet.forEach(function (o) { cr += Math.floor(o / COLS); cc += o % COLS; });
+      var centDist = Math.abs(cr / openedSet.size - (ROWS - 1) / 2) +
+                     Math.abs(cc / openedSet.size - (COLS - 1) / 2);
+      var score = -Math.abs(openedSet.size - Math.round(ROWS * COLS * 0.22)) * 2 - centDist * 3 + clues -
+                  Math.abs(frontierMagma - 2) * 2 + Math.min.apply(null, gemDists);
+      if (hasCertainSafe(openedSet, front, nums)) score += 6;
+      if (score > bestScore) {
+        bestScore = score;
+        best = { magma: magma, gemCells: gemCells, nums: nums, opened: openedSet };
+        if (bestScore >= 14) return best;
+      }
+    }
+  }
+  if (best) return best;
+  /* 条件を緩める：宝石が最初から掘れず、上下左右で届くことだけ守る */
+  for (var attempt2 = 0; attempt2 < 2000; attempt2++) {
+    var magma2 = new Set(pickRandom(all, MAGMA_COUNT));
+    var gems2 = pickRandom(all.filter(function (c) { return !magma2.has(c); }), GEM_COUNT);
+    var nums2 = computeNumbers(magma2);
+    for (var s2 = 0; s2 < ROWS * COLS; s2++) {
+      if (magma2.has(s2) || gems2.indexOf(s2) >= 0 || nums2[s2] !== 0) continue;
+      var opened2 = floodOpen(new Set([s2]), magma2, nums2, null);
+      if (opened2.size < 4 || opened2.size > 20) continue;
+      if (gems2.some(function (g) { return opened2.has(g); })) continue;
+      var front2 = new Set();
+      opened2.forEach(function (o) {
+        NB4[o].forEach(function (j) { if (!opened2.has(j)) front2.add(j); });
+      });
+      if (gems2.some(function (g) { return front2.has(g); })) continue;
+      var dist2 = orthoDistances(opened2, magma2);
+      if (gems2.some(function (g) { return dist2[g] < 2; })) continue;
+      return { magma: magma2, gemCells: gems2, nums: nums2, opened: opened2 };
+    }
+  }
+  /* ここにはほぼ来ないが、条件を緩めた生成を繰り返して必ず盤面を返す */
+  while (true) {
+    var magma3 = new Set(pickRandom(all, MAGMA_COUNT));
+    var gems3 = pickRandom(all.filter(function (c) { return !magma3.has(c); }), GEM_COUNT);
+    var nums3 = computeNumbers(magma3);
+    for (var s3 = 0; s3 < ROWS * COLS; s3++) {
+      if (magma3.has(s3) || gems3.indexOf(s3) >= 0 || nums3[s3] !== 0) continue;
+      var opened3 = floodOpen(new Set([s3]), magma3, nums3, null);
+      if (gems3.some(function (g) { return opened3.has(g); })) continue;
+      var front3 = new Set();
+      opened3.forEach(function (o) {
+        NB4[o].forEach(function (j) { if (!opened3.has(j)) front3.add(j); });
+      });
+      if (gems3.some(function (g) { return front3.has(g); })) continue;
+      var dist3 = orthoDistances(opened3, magma3);
+      if (gems3.some(function (g) { return dist3[g] < 2; })) continue;
+      return { magma: magma3, gemCells: gems3, nums: nums3, opened: opened3 };
+    }
+  }
+}
+
+/* ===== ゲーム状態 ===== */
+var magma, nums, gemCells, gemColorOf, opened, dugMagma, flags, collected, hp, mode, phase, hintCell;
+var boardToken = 0;
+var startAt = null, finalTime = null, timerId = null, newRecord = false;
+var flyingGems = new Set();
+
+function frontierSet() {
+  /* 掘れる範囲：開いたマスの上下左右にある未開マスだけ（斜めは掘れない） */
+  var f = new Set();
+  opened.forEach(function (i) {
+    NB4[i].forEach(function (j) {
+      if (!opened.has(j) && !dugMagma.has(j)) f.add(j);
+    });
+  });
+  return f;
+}
+/* 数字 i の周りの旗と開いたマグマの合計が数字と同じか（確定の合図）。
+   ただし周りが開いたマス・マグマ・旗だけになったら、もう掘る所が
+   残っていないので光らせない。 */
+function isSettled(i) {
+  if (nums[i] === 0) return false;
+  var count = 0;
+  var hasUnopened = false;
+  NB[i].forEach(function (j) {
+    if (flags.has(j) || dugMagma.has(j)) count++;
+    else if (!opened.has(j)) hasUnopened = true;
+  });
+  return hasUnopened && count === nums[i];
+}
+
+function newGame() {
+  boardToken++;
+  if (timerId !== null) { clearInterval(timerId); timerId = null; }
+  startAt = null;
+  finalTime = null;
+  newRecord = false;
+  flyingGems = new Set();
+  document.querySelectorAll(".fly-gem").forEach(function (el) { el.remove(); });
+  var board = generateBoard();
+  magma = board.magma;
+  nums = board.nums;
+  gemCells = board.gemCells;
+  gemColorOf = {};
+  gemCells.forEach(function (g, idx) { gemColorOf[g] = idx; });
+  opened = new Set(board.opened);
+  dugMagma = new Set();
+  flags = new Set();
+  collected = new Set();
+  hp = MAX_HP;
+  mode = "dig";
+  phase = "playing";
+  hintCell = null;
+  $("banner").classList.remove("show");
+  $("board").style.gridTemplateColumns = "repeat(" + COLS + ", 1fr)";
+  $("board").style.setProperty("--num-size", (10.85 / COLS) + "rem");
+  renderDifficulty();
+  renderAll(null, null, false, null);
+}
+
+function renderAll(justMagma, newlyOpened, justLostHeart, sparkCells) {
+  renderRecords();
+  renderHUD(justLostHeart);
+  renderBoard(justMagma, newlyOpened, sparkCells);
+  renderMode();
+}
+function gemIconsHTML(ignoreFlying) {
+  var html = "";
+  gemCells.forEach(function (g, idx) {
+    var lit = collected.has(g) && (ignoreFlying || !flyingGems.has(g));
+    html += gemSVG(idx, lit ? "" : "not-yet");
+  });
+  return html;
+}
+function renderHUD(justLostHeart) {
+  var heartsEl = $("hearts");
+  heartsEl.innerHTML = heartsHTML(hp, justLostHeart);
+  heartsEl.classList.remove("shake");
+  if (justLostHeart) {
+    void heartsEl.offsetWidth;
+    heartsEl.classList.add("shake");
+  }
+  renderTimer();
+  $("hudGems").innerHTML = gemIconsHTML(false);
+  $("gemsCount").textContent = collected.size + "/" + GEM_COUNT;
+  $("gameMeta").textContent = ROWS + "×" + COLS + "・マグマ" + MAGMA_COUNT + "個\n旗 " + flags.size + " 本";
+}
+function renderDifficulty() {
+  document.querySelectorAll("[data-difficulty]").forEach(function (btn) {
+    var on = btn.getAttribute("data-difficulty") === difficulty;
+    btn.classList.toggle("active", on);
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+}
+function renderMode() {
+  $("modeDig").classList.toggle("active", mode === "dig");
+  $("modeFlag").classList.toggle("active", mode === "flag");
+}
+function sparkHTML() {
+  return '<span class="spark" style="left:6%;top:2%;--dx:-16px;--dy:-20px"></span>' +
+         '<span class="spark" style="right:4%;top:10%;--dx:18px;--dy:-14px;animation-delay:0.08s"></span>' +
+         '<span class="spark" style="left:36%;bottom:0;--dx:2px;--dy:18px;animation-delay:0.16s"></span>';
+}
+function renderBoard(justMagma, newlyOpened, sparkCells) {
+  var html = "";
+  var front = frontierSet();
+  var hintNeighbors = hintCell !== null ? NB[hintCell] : [];
+  for (var i = 0; i < ROWS * COLS; i++) {
+    var cls = "cell";
+    var inner = "";
+    var label;
+    var r = Math.floor(i / COLS) + 1, c = (i % COLS) + 1;
+    var isGem = gemColorOf[i] !== undefined;
+    if (dugMagma.has(i)) {
+      cls += " magma-cell";
+      if (justMagma && justMagma.has(i)) { cls += " just"; inner = sparkHTML(); }
+      label = r + "行" + c + "列 マグマ（掘ってしまった）";
+    } else if (opened.has(i)) {
+      cls += " open";
+      if (newlyOpened && newlyOpened.has(i)) cls += " just-open";
+      if (isGem && nums[i] > 0) {
+        inner = '<span class="num n' + nums[i] + '">' + nums[i] + "</span>" +
+          gemSVG(gemColorOf[i], "gem-mini");
+      } else if (isGem) {
+        inner = gemSVG(gemColorOf[i], "gem-collected");
+      } else if (nums[i] > 0) {
+        inner = '<span class="num n' + nums[i] + '">' + nums[i] + "</span>";
+      }
+      if (sparkCells && sparkCells.has(i)) { cls += " just"; inner += sparkHTML(); }
+      label = r + "行" + c + "列 " + (isGem ? "宝石を集めたマス、" : "") + "数字" + nums[i];
+    } else if (phase !== "playing" && magma.has(i)) {
+      /* 終了後は残りのマグマを全部見せる（旗が合っていたものは旗も残す） */
+      cls += " magma-reveal";
+      if (flags.has(i)) inner = flagSVG("flag");
+      label = r + "行" + c + "列 ここにマグマがあった" + (flags.has(i) ? "（旗あり）" : "");
+    } else if (phase !== "playing" && flags.has(i)) {
+      /* 旗を立てたのにマグマがなかったマスは間違いとして赤い✕を重ねる */
+      cls += " wrong-flag";
+      inner = flagSVG("flag") + '<span class="wrong-x">✕</span>';
+      label = r + "行" + c + "列 旗（ここにマグマはなかった）";
+    } else if (isGem) {
+      /* 宝石は最初から見えている。掘れる範囲に入ったら金色の枠で知らせる */
+      cls += front.has(i) ? " gem-ready" : " dark";
+      inner = gemSVG(gemColorOf[i], "gem shine");
+      label = r + "行" + c + "列 " + GEM_COLORS[gemColorOf[i]].name +
+        (front.has(i) ? "（掘れる）" : "（まだ掘れない）");
+    } else if (!front.has(i)) {
+      cls += " dark";
+      if (flags.has(i)) inner = flagSVG("flag");
+      label = r + "行" + c + "列 暗いマス（まだ掘れない）" + (flags.has(i) ? "（旗あり）" : "");
+    } else {
+      if (flags.has(i)) inner = flagSVG("flag");
+      label = r + "行" + c + "列 明るいマス" + (flags.has(i) ? "（旗あり）" : "");
+    }
+    if (opened.has(i) && isSettled(i)) cls += " settled";
+    if (hintCell === i) cls += " hint-source";
+    else if (hintNeighbors.indexOf(i) >= 0 && front.has(i) && !opened.has(i)) cls += " hint-neighbor";
+    html += '<button type="button" class="' + cls + '" data-cell="' + i + '" aria-label="' + label + '">' + inner + "</button>";
+  }
+  $("board").innerHTML = html;
+}
+
+function showBanner(cleared, delay) {
+  $("bannerTime").textContent = formatTime(finalTime);
+  if (cleared) {
+    $("bannerTitle").textContent = "クリア！";
+    $("bannerText").textContent = newRecord
+      ? "最短記録を更新！"
+      : "最短記録 " + formatTime(records.bestTimes[difficulty]);
+  } else {
+    $("bannerTitle").textContent = "ゲームオーバー";
+    $("bannerText").textContent =
+      "体力が尽きた…。マグマの場所を全部表示したよ。旗の✕は間違えた場所だよ。";
+  }
+  $("bannerGems").innerHTML = gemIconsHTML(true);
+  $("bannerHearts").innerHTML = heartsHTML(hp, false);
+  var token = boardToken;
+  setTimeout(function () {
+    if (token === boardToken && phase !== "playing") $("banner").classList.add("show");
+  }, delay || 550);
+}
+
+/* 掘った宝石を右上の宝石の枠へ飛ばす */
+function flyGems(cells) {
+  if (!cells.length) return;
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    cells.forEach(function (c) { flyingGems.delete(c); });
+    renderHUD(false);
+    return;
+  }
+  var token = boardToken;
+  cells.forEach(function (cell) {
+    var idx = gemColorOf[cell];
+    var srcEl = $("board").querySelector('[data-cell="' + cell + '"]');
+    var dstEl = $("hudGems").children[idx];
+    if (!srcEl || !dstEl) {
+      flyingGems.delete(cell);
+      renderHUD(false);
+      return;
+    }
+    var src = srcEl.getBoundingClientRect();
+    var dst = dstEl.getBoundingClientRect();
+    var size = src.width * 0.82;
+    var el = document.createElement("div");
+    el.className = "fly-gem";
+    el.innerHTML = gemSVG(idx);
+    el.style.left = (src.left + src.width / 2 - size / 2) + "px";
+    el.style.top = (src.top + src.height / 2 - size / 2) + "px";
+    el.style.width = size + "px";
+    el.style.height = size + "px";
+    document.body.appendChild(el);
+    var dx = (dst.left + dst.width / 2) - (src.left + src.width / 2);
+    var dy = (dst.top + dst.height / 2) - (src.top + src.height / 2);
+    var scale = dst.width / size;
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        el.style.transform = "translate(" + dx + "px," + dy + "px) scale(" + scale + ")";
+      });
+    });
+    setTimeout(function () {
+      el.remove();
+      if (token === boardToken) {
+        flyingGems.delete(cell);
+        renderHUD(false);
+      }
+    }, 720);
+  });
+}
+
+/* cells を掘る */
+function digCells(cells) {
+  startTimerIfNeeded();
+  hintCell = null;
+  var hits = cells.filter(function (i) { return magma.has(i); });
+  var safe = cells.filter(function (i) { return !magma.has(i); });
+  var before = opened;
+  opened = floodOpen(new Set(Array.from(opened).concat(safe)), magma, nums, flags);
+  var newly = new Set();
+  var newGems = [];
+  opened.forEach(function (j) {
+    if (!before.has(j)) {
+      newly.add(j);
+      if (gemColorOf[j] !== undefined && !collected.has(j)) {
+        collected.add(j);
+        flyingGems.add(j);
+        newGems.push(j);
+      }
+    }
+  });
+  var hitSet = new Set(hits);
+  hits.forEach(function (i) { dugMagma.add(i); flags.delete(i); });
+  if (hits.length) {
+    hp = Math.max(0, hp - hits.length);
+  }
+  var ended = false;
+  if (hp <= 0) {
+    phase = "failed";
+    ended = true;
+  } else if (collected.size === GEM_COUNT) {
+    phase = "cleared";
+    ended = true;
+  }
+  if (ended) {
+    stopTimer();
+    if (phase === "cleared" &&
+        (records.bestTimes[difficulty] === null ||
+         finalTime < records.bestTimes[difficulty])) {
+      records.bestTimes[difficulty] = finalTime;
+      newRecord = true;
+      saveRecords();
+    }
+  }
+  renderAll(hitSet, newly, hits.length > 0, new Set(newGems));
+  flyGems(newGems);
+  if (ended) showBanner(phase === "cleared", newGems.length ? 950 : 550);
+}
+
+function denyTap(btn) {
+  btn.classList.remove("denied");
+  void btn.offsetWidth;
+  btn.classList.add("denied");
+}
+$("board").addEventListener("click", function (e) {
+  var btn = e.target.closest("[data-cell]");
+  if (!btn || phase !== "playing") return;
+  var i = Number(btn.getAttribute("data-cell"));
+  if (dugMagma.has(i)) return;
+  if (opened.has(i)) {
+    /* 数字をタップすると周りの掘れるマスを光らせる（もう一度で消える） */
+    hintCell = hintCell === i ? null : i;
+    renderBoard(null, null, null);
+    return;
+  }
+  var isGem = gemColorOf[i] !== undefined;
+  if (mode === "flag") {
+    /* 旗は掘れない暗いマスにも立てられる。宝石のマスには立てられない */
+    if (isGem) { denyTap(btn); return; }
+    startTimerIfNeeded();
+    if (flags.has(i)) flags.delete(i); else flags.add(i);
+    renderAll(null, null, false, null);
+    return;
+  }
+  if (!frontierSet().has(i)) { denyTap(btn); return; }
+  if (flags.has(i)) { denyTap(btn); return; }
+  digCells([i]);
+});
+$("modeDig").addEventListener("click", function () {
+  mode = "dig";
+  renderMode();
+});
+$("modeFlag").addEventListener("click", function () {
+  mode = "flag";
+  renderMode();
+});
+document.querySelectorAll("[data-difficulty]").forEach(function (btn) {
+  btn.addEventListener("click", function () {
+    var key = btn.getAttribute("data-difficulty");
+    if (key === difficulty) return;
+    applyDifficulty(key);
+    records.difficulty = key;
+    saveRecords();
+    newGame();
+  });
+});
+$("newBtn").addEventListener("click", newGame);
+$("bannerRetry").addEventListener("click", newGame);
+
+/* ===== チュートリアル =====
+   実際のゲーム画面（タイム・体力・宝石の枠、盤面、掘る／旗の切り替え）を使って
+   説明する。盤面は5×5の固定盤面で、マグマは4個、宝石は1個。
+     M M # # M      #=未開 G=宝石 M=マグマ 数字=開いたマス
+     2 2 # # G
+     . 1 # # #
+     . 1 M # #
+     . 1 # # #
+   （開いているのは左の2列）
+   開いた範囲の上端に「2」が2つ並んでいる。左端の「2」（5）は周囲の
+   未開マスが上の2マス（0, 1）だけなので、どちらもマグマだと分かる。
+   そこに旗を立てると、右隣の「2」（6）は周りの旗の合計が数字と同じに
+   なって枠が光り、残りの未開マスが安全だと分かる（光るのはこの「2」だけ）。
+   あとは 7 → 8 → 宝石（9）と右へ掘り進められる。
+   文章はすべてですます調にする。 */
+var TUT_PAGES = 6;
+var TUT_MAGMA = new Set([0, 1, 4, 17]);
+var TUT_GEM = 9;
+var TUT_OPENED_INIT = [5, 6, 10, 11, 15, 16, 20, 21];
+var TUT_FLAG_CELLS = [0, 1];
+var TUT_PATH = [7, 8, 9];
+var TUT_NB = neighborsOf(5, 5);
+var TUT_NB4 = neighbors4Of(5, 5);
+var TUT_NUMS = [];
+for (var ti = 0; ti < 25; ti++) {
+  var tn = 0;
+  TUT_NB[ti].forEach(function (j) { if (TUT_MAGMA.has(j)) tn++; });
+  TUT_NUMS.push(tn);
+}
+var tutPage = 0;
+var tutOpened = new Set(TUT_OPENED_INIT);
+var tutFlags = new Set();
+var tutMode = "dig";
+var tutStep = 0;
+var tutCollected = false;
+var tutFlying = false;
+var tutNotice = "";
+
+function tutFrontier() {
+  var f = new Set();
+  tutOpened.forEach(function (i) {
+    TUT_NB4[i].forEach(function (j) {
+      if (!tutOpened.has(j)) f.add(j);
+    });
+  });
+  return f;
+}
+function tutIsSettled(i) {
+  if (TUT_NUMS[i] === 0) return false;
+  var count = 0;
+  var hasUnopened = false;
+  TUT_NB[i].forEach(function (j) {
+    if (tutFlags.has(j)) count++;
+    else if (!tutOpened.has(j)) hasUnopened = true;
+  });
+  return hasUnopened && count === TUT_NUMS[i];
+}
+function tutHudHTML() {
+  return '<div class="hud tut-hud">' +
+    '<div class="hud-card hud-time"><div class="hud-label">タイム</div>' +
+      '<div class="time-num">0:00</div></div>' +
+    '<div class="hud-card hud-health"><div class="hud-label">体力</div>' +
+      '<div class="hud-main"><div class="hearts">' + heartsHTML(MAX_HP, false) + "</div></div></div>" +
+    '<div class="hud-card hud-gem-card"><div class="hud-label">宝石</div>' +
+      '<div class="hud-main"><div class="hud-gems">' +
+        gemSVG(0, tutCollected && !tutFlying ? "" : "not-yet") + "</div></div>" +
+      '<div class="hud-num hud-gem-count">' + (tutCollected ? 1 : 0) + "/1</div></div>" +
+    "</div>";
+}
+function tutBoardHTML() {
+  var front = tutFrontier();
+  var html = '<div class="tut-board" style="grid-template-columns:repeat(5,1fr);--num-size:1.7rem" role="grid" aria-label="チュートリアルの盤面">';
+  for (var i = 0; i < 25; i++) {
+    var cls = "cell";
+    var inner = "";
+    var r = Math.floor(i / 5) + 1, c = (i % 5) + 1;
+    var label = r + "行" + c + "列 ";
+    if (tutOpened.has(i)) {
+      cls += " open";
+      if (i === TUT_GEM) {
+        inner = '<span class="num n' + TUT_NUMS[i] + '">' + TUT_NUMS[i] + "</span>" +
+          gemSVG(0, "gem-mini");
+        label += "宝石を集めたマス、数字" + TUT_NUMS[i];
+      } else if (TUT_NUMS[i] > 0) {
+        inner = '<span class="num n' + TUT_NUMS[i] + '">' + TUT_NUMS[i] + "</span>";
+        label += "数字" + TUT_NUMS[i];
+      } else {
+        label += "数字のないマス";
+      }
+      if (tutIsSettled(i)) cls += " settled";
+    } else if (i === TUT_GEM) {
+      cls += front.has(i) ? " gem-ready" : " dark";
+      inner = gemSVG(0, "gem shine");
+      label += "宝石のマス";
+    } else {
+      if (!front.has(i)) cls += " dark";
+      if (tutFlags.has(i)) inner = flagSVG("flag");
+      label += (front.has(i) ? "明るいマス" : "暗いマス") + (tutFlags.has(i) ? "（旗あり）" : "");
+    }
+    /* ページごとの注目表示 */
+    if (tutPage === 0 && i === TUT_GEM && !tutCollected) cls += " target pulse";
+    if (tutPage === 1) {
+      if (i === 6) cls += " hint-source";
+      else if (TUT_NB[6].indexOf(i) >= 0) cls += " hint-neighbor";
+    }
+    if (tutPage === 2) {
+      if (i === 5) cls += " hint-source";
+      else if (TUT_FLAG_CELLS.indexOf(i) >= 0 && !tutFlags.has(i)) cls += " target pulse";
+    }
+    if (tutPage === 3 && i === 7 && !tutOpened.has(i)) cls += " target";
+    if (tutPage === 4 && !tutCollected && i === TUT_PATH[tutStep]) cls += " target pulse";
+    html += '<button type="button" class="' + cls + '" data-tut-cell="' + i +
+      '" aria-label="' + label + '">' + inner + "</button>";
+  }
+  return html + "</div>";
+}
+function tutModeHTML() {
+  return '<div class="mode-toggle tut-mode" role="group" aria-label="モード切り替え">' +
+    '<button class="mode-btn' + (tutMode === "dig" ? " active" : "") +
+      '" type="button" data-tut-mode="dig">' + pickSVG() + "掘る</button>" +
+    '<button class="mode-btn' + (tutMode === "flag" ? " active" : "") +
+      '" type="button" data-tut-mode="flag">' + flagSVG() + "旗</button>" +
+    "</div>";
+}
+function tutBodyHTML() {
+  if (tutPage === 0) {
+    return "宝石のマスを掘って、全部集めるとクリアです。<br>" +
+      "ただし、岩の下にはマグマが隠れています。マグマを掘るとハートが1つ減り、3つ掘るとゲームオーバーです。<br>" +
+      '<span class="small">掘れるのは、開いたマスの上下左右にある明るいマスだけです。この練習では宝石が1つだけあるので、右の宝石を目指しましょう。</span>';
+  }
+  if (tutPage === 1) {
+    return "開いたマスの数字は、その周囲8マスにあるマグマの数を表しています。<br>" +
+      "青い枠の「2」は、周囲8マスのどこかにマグマが2つあるという意味です。<br>" +
+      '<span class="small">この数字からマグマの位置を予測することが、推理の中心です。数字のないマスは、周囲にマグマがありません。</span>';
+  }
+  if (tutPage === 2) {
+    if (tutFlags.size === 1) {
+      return "その調子です。もう1マスにも旗を立ててください。";
+    }
+    if (tutFlags.size >= 2) {
+      return "両方に旗を立てられました。";
+    }
+    return "左端の「2」を見てください。周囲でまだ開いていないマスは、上の2マスだけです。<br>" +
+      "数字が「2」なので、その2マスはどちらもマグマだと分かります。<br>" +
+      '<span class="small">旗モードになっているので、金色の枠の2マスをタップして旗を立ててください。旗を立てたマスは掘れなくなります。</span>';
+  }
+  if (tutPage === 3) {
+    return "右隣の「2」の枠が金色に光りました。<br>" +
+      "数字の周りにある旗と、掘ってしまったマグマの合計が数字と同じになると、枠が光ります。<br>" +
+      '<span class="small">この「2」では旗が2本あるので、周りのマグマはすべて見つかりました。旗のない残りのマスは安全だと分かります。</span>';
+  }
+  if (tutPage === 4) {
+    if (tutCollected) return "宝石を集められました。";
+    if (tutStep === 0) {
+      return "掘るモードになっています。光った「2」の右隣にある、旗のない明るいマスを掘ってください。";
+    }
+    if (tutStep === 1) {
+      return "安全なマスが開きました。次に、その右のマスを掘ってください。<br>" +
+        '<span class="small">このように、上下左右に道を伸ばしていきます。</span>';
+    }
+    return "宝石の左隣まで来ました。最後に宝石のマスを掘ってください。";
+  }
+  return "宝石を集められました。これでチュートリアルは完了です。<br>" +
+    "本番では、宝石が3つからになります。難易度によって、宝石とマグマの数が増えます。<br>" +
+    '<span class="small">まずは「かんたん」で遊んでみましょう。</span>';
+}
+var TUT_TITLES = [
+  "基本ルール",
+  "数字の見方",
+  "旗を立ててみましょう",
+  "数字が光りました",
+  "宝石まで掘り進めましょう",
+  "チュートリアル完了です"
+];
+function renderTutorial() {
+  var dots = "";
+  for (var i = 0; i < TUT_PAGES; i++) dots += '<span class="' + (i === tutPage ? "on" : "") + '"></span>';
+  $("tutDots").innerHTML = dots;
+  $("tutTitle").textContent = TUT_TITLES[tutPage];
+  $("tutBack").classList.toggle("hidden", tutPage === 0);
+  var next = $("tutNext");
+  next.classList.remove("hidden");
+  next.textContent = tutPage === TUT_PAGES - 1 ? "かんたんで遊ぶ" : "つぎへ";
+  next.disabled =
+    (tutPage === 2 && tutFlags.size < 2) ||
+    (tutPage === 4 && !tutCollected);
+  $("tutContent").innerHTML =
+    '<p class="tut-body">' + tutBodyHTML() + "</p>" +
+    (tutNotice ? '<p class="tut-notice">' + tutNotice + "</p>" : "") +
+    tutHudHTML() + tutBoardHTML() + tutModeHTML();
+  document.querySelectorAll("[data-tut-mode]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      tutMode = btn.getAttribute("data-tut-mode");
+      tutNotice = "";
+      renderTutorial();
+    });
+  });
+  document.querySelectorAll("[data-tut-cell]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      tutTapCell(Number(btn.getAttribute("data-tut-cell")), btn);
+    });
+  });
+}
+/* 掘った宝石を右上の宝石の枠へ飛ばす（本番と同じ動き） */
+function flyTutGem() {
+  var srcEl = document.querySelector('[data-tut-cell="' + TUT_GEM + '"]');
+  var dstEl = document.querySelector(".tut-hud .hud-gems svg");
+  var reduced = window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduced || !srcEl || !dstEl) {
+    tutFlying = false;
+    renderTutorial();
+    return;
+  }
+  var src = srcEl.getBoundingClientRect();
+  var dst = dstEl.getBoundingClientRect();
+  var size = src.width * 0.82;
+  var el = document.createElement("div");
+  el.className = "fly-gem";
+  el.innerHTML = gemSVG(0);
+  el.style.left = (src.left + src.width / 2 - size / 2) + "px";
+  el.style.top = (src.top + src.height / 2 - size / 2) + "px";
+  el.style.width = size + "px";
+  el.style.height = size + "px";
+  document.body.appendChild(el);
+  var dx = (dst.left + dst.width / 2) - (src.left + src.width / 2);
+  var dy = (dst.top + dst.height / 2) - (src.top + src.height / 2);
+  var scale = dst.width / size;
+  requestAnimationFrame(function () {
+    requestAnimationFrame(function () {
+      el.style.transform = "translate(" + dx + "px," + dy + "px) scale(" + scale + ")";
+    });
+  });
+  setTimeout(function () {
+    el.remove();
+    tutFlying = false;
+    if (!$("tutorial").classList.contains("hidden")) renderTutorial();
+  }, 720);
+}
+function tutDeny(btn, notice) {
+  tutNotice = notice;
+  renderTutorial();
+  var cell = document.querySelector('[data-tut-cell="' + btn.getAttribute("data-tut-cell") + '"]');
+  if (cell) {
+    cell.classList.add("denied");
+  }
+}
+function tutTapCell(i, btn) {
+  if (tutPage === 2) {
+    if (TUT_FLAG_CELLS.indexOf(i) < 0) {
+      tutDeny(btn, "左端の「2」の上にある2マスに旗を立ててください。");
+      return;
+    }
+    if (tutMode !== "flag") {
+      tutDeny(btn, "先に下の「旗」を選んでください。");
+      return;
+    }
+    tutNotice = "";
+    if (tutFlags.has(i)) tutFlags.delete(i); else tutFlags.add(i);
+    renderTutorial();
+    if (tutFlags.size >= 2) {
+      setTimeout(function () {
+        if (tutPage === 2 && tutFlags.size >= 2) {
+          tutPage = 3;
+          tutNotice = "";
+          renderTutorial();
+          window.scrollTo(0, 0);
+        }
+      }, 700);
+    }
+    return;
+  }
+  if (tutPage === 4 && !tutCollected) {
+    if (i !== TUT_PATH[tutStep]) {
+      tutDeny(btn, "金色の枠のマスを掘ってください。");
+      return;
+    }
+    if (tutMode !== "dig") {
+      tutDeny(btn, "先に下の「掘る」を選んでください。");
+      return;
+    }
+    tutNotice = "";
+    tutOpened.add(i);
+    tutStep++;
+    if (i === TUT_GEM) { tutCollected = true; tutFlying = true; }
+    renderTutorial();
+    if (i === TUT_GEM) flyTutGem();
+    if (tutCollected) {
+      setTimeout(function () {
+        if (tutPage === 4 && tutCollected) {
+          tutPage = 5;
+          tutNotice = "";
+          renderTutorial();
+          window.scrollTo(0, 0);
+        }
+      }, 850);
+    }
+  }
+}
+function openTutorial() {
+  tutPage = 0;
+  tutOpened = new Set(TUT_OPENED_INIT);
+  tutFlags = new Set();
+  tutMode = "dig";
+  tutStep = 0;
+  tutCollected = false;
+  tutFlying = false;
+  tutNotice = "";
+  $("tutorial").classList.remove("hidden");
+  $("game").classList.add("hidden");
+  renderTutorial();
+  window.scrollTo(0, 0);
+}
+function closeTutorial() {
+  $("tutorial").classList.add("hidden");
+  $("game").classList.remove("hidden");
+  if (!records.tutorialDone) {
+    records.tutorialDone = true;
+    saveRecords();
+  }
+  window.scrollTo(0, 0);
+}
+function tutGoTo(page) {
+  tutPage = page;
+  tutNotice = "";
+  if (tutPage === 2 && tutFlags.size < 2) tutMode = "flag";
+  if (tutPage === 4 && !tutCollected) tutMode = "dig";
+  renderTutorial();
+  window.scrollTo(0, 0);
+}
+$("howtoBtn").addEventListener("click", openTutorial);
+$("tutClose").addEventListener("click", closeTutorial);
+$("tutBack").addEventListener("click", function () {
+  if (tutPage > 0) tutGoTo(tutPage - 1);
+});
+$("tutNext").addEventListener("click", function () {
+  if (tutPage < TUT_PAGES - 1) {
+    tutGoTo(tutPage + 1);
+  } else {
+    /* そのまま「かんたん」の本番へ進みます */
+    applyDifficulty("easy");
+    records.difficulty = "easy";
+    saveRecords();
+    closeTutorial();
+    newGame();
+  }
+});
+
+/* ===== 初期化 ===== */
+$("modeDig").innerHTML = pickSVG() + "掘る";
+$("modeFlag").innerHTML = flagSVG() + "旗";
+applyDifficulty(records.difficulty);
+newGame();
+if (!records.tutorialDone) openTutorial();
+</script>
+</body>
+</html>
